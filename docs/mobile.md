@@ -43,12 +43,16 @@ open, all for free. Nothing for a module to adopt here — this is shell-owned c
 
 ## Shared stylesheet classes
 
-Hand-authored CSS in `@layer components` (`src/styles/index.css`), not Tailwind
-utilities — ADR 0097 already compiles one stylesheet for this shell and every
-registered native module together, so a module's own build never needs to reference
-these class name strings for Tailwind's content scanner to find them (the way it would
-for a utility class): there's only ever one `<style>` on the page, so any module's
-markup can use these names directly, no import needed.
+Hand-authored CSS in `@layer components` (`src/styles/index.css`). ADR 0097 compiles
+one stylesheet for this shell and every registered native module together, so a
+module's markup can use these names directly, no import needed. Two things to know:
+
+- **Write the class name as a complete, static string**, exactly as for a utility
+  class. Tailwind drops a rule in `@layer components` unless it finds the name in the
+  content it scans (this shell's `src/` and each module's `dist/**/*.js`), so a name
+  assembled at runtime gets no styling and no error.
+- **A module's own dev harness won't show these styles**: they're defined only in this
+  shell's stylesheet. Check them with the package mounted in the shell.
 
 ### `.table-scroll`
 
@@ -95,9 +99,10 @@ it's genuinely about available space, not device capability.
 <Dialog.Content class="modal-sheet ...">…</Dialog.Content>
 ```
 
-Doesn't set `position` above 640px — your own centering (a flex/grid wrapper, Radix's
-default) still applies there; this class only takes over positioning below the
-breakpoint.
+Above 640px it sets `position: relative` and a 480px `max-width`, so center it with a
+flex/grid wrapper around it (Radix itself doesn't center anything). Don't put Tailwind
+position, inset or width utilities (`fixed`, `left-1/2`, `w-96`) on the same element:
+utilities override this class at every width, which breaks the sheet under 640px too.
 
 ## HelpHint: tap instead of hover
 
@@ -105,8 +110,10 @@ breakpoint.
 Tooltip's default hover/focus trigger. On a device with no hover, neither trigger
 reliably fires (see above), so `HelpHint` now checks `useHasHover()`: with hover, it's
 unchanged; without it, the tooltip is controlled and opens/closes on tap of the "?"
-itself, closing again on a tap anywhere else. This is internal to `HelpHint` — nothing
-for a consumer to change.
+itself, closing again on a tap anywhere else. This is internal to `HelpHint` — no code
+for a consumer to change, but it does need a `@projectbooth/design-ui` release newer
+than 0.1.0, which predates it. Until one is published, a module's own `HelpHint` still
+opens on hover/focus only.
 
 ## Iframe-proxied apps (Streamlit, etc.)
 
@@ -133,6 +140,10 @@ in-iframe UI at a narrow width, is that app's business, not this shell's.
 
 ## Testing
 
+- **Switch themes the way the shell does** — its own toggle, or
+  `localStorage["booth-design-theme"]` set before load. Editing `<html data-theme>`
+  directly leaves a native module's root on its old `theme` prop, so the module looks
+  dark inside a light shell: a false bug report, not a real one.
 - **The drawer's own mechanics** (open, close, focus, route change) are component
   tests, not a browser smoke: `src/components/nav/__tests__/MobileNav.test.tsx`.
 - **`npm run smoke:mobile`** (`scripts/mobile-smoke.mjs`, its own CI job) boots the real

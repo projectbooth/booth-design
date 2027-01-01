@@ -43,12 +43,11 @@
 }
 
 /*
- * docs/mobile.md's shared mobile-friendly classes. Hand-authored CSS, not Tailwind
- * utilities — ADR 0097 compiles one stylesheet for this shell and every registered
- * native module together, and a module's own build never needs to "see" these class
- * names (the way Tailwind's content scanner must for a utility class) for them to
- * resolve: there's only ever one <style> for the whole page, so any module's markup
- * can use these names directly.
+ * docs/mobile.md's shared mobile-friendly classes. ADR 0097 compiles one stylesheet for
+ * this shell and every registered native module together, so any module's markup can use
+ * these names directly. Tailwind still drops any rule in this layer whose class name it
+ * doesn't find as a static string in tailwind.config.ts's `content` (this shell's src/
+ * and every module's dist JS), so an unused class is absent from the built CSS.
  */
 @layer components {
   /* Wrap a <table> in this instead of a bare `overflow-x-auto` div: adds a visible
@@ -98,10 +97,10 @@
   }
 
   /* A Radix Dialog.Content (or similar): a full-width sheet pinned to the bottom of
-     the screen under 640px (Tailwind's own `sm` breakpoint), a normal centered modal
-     above it. Doesn't set `position` on its own above 640px — a module's own layout
-     (centered via a flex/grid wrapper, Radix's default centering, etc.) still applies;
-     this class only takes over positioning below the breakpoint. */
+     the screen under 640px (Tailwind's own `sm` breakpoint), a normal modal above
+     it. Above 640px it's `position: relative`, so it needs a flex/grid wrapper to center
+     it; Tailwind position/inset/width utilities on the same element override this class
+     at every width. */
   .modal-sheet {
     position: fixed;
     inset-inline: 0;
